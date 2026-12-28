@@ -130,7 +130,7 @@
       frame.scrollWidth > frame.clientWidth, "Actual size");
     frame.scrollTo(120, 40);
     host.querySelector("button").click();
-    await waitFor(() => original.clientWidth <= frame.clientWidth);
+    await waitFor(() => original.clientWidth && original.clientWidth <= frame.clientWidth);
     check(!frame.scrollLeft && !frame.scrollTop, "Reset scroll on fit");
     const firstWidth = original.clientWidth;
     host.style.width = "240px";
