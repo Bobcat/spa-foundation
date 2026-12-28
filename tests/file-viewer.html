@@ -227,6 +227,7 @@
         poll();
       });
     }
+    host.style.width = "36rem";
     viewer.open("notes.PDF", pdf);
     const canvas = () => host.querySelector(`[data-page="${host.querySelector("input")?.value}"] canvas`);
     const painted = () => canvas()?.width && canvas().getContext("2d").getImageData(0, 0, 1, 1).data[3];
@@ -234,6 +235,11 @@
     check(host.querySelector("input").value === "1", "First PDF page");
     check(host.querySelector('[title="Previous page"]').disabled, "No previous page");
     check(host.tabIndex === -1 && host.querySelector(".pdf-scroll").tabIndex === 0, "One scroll region");
+    const bar = host.querySelector(".pdf-toolbar");
+    const bounds = bar.getBoundingClientRect();
+    const tools = bar.lastElementChild.getBoundingClientRect();
+    check(bar.querySelector("button").getBoundingClientRect().left - bounds.left <= 12, "Page controls on the left");
+    check(Math.abs(tools.left + tools.width / 2 - bounds.left - bounds.width / 2) <= 1, "Zoom controls centered");
     const page = canvas().parentElement;
     if (Number.isInteger(4 * devicePixelRatio)) {
       check([page.offsetTop, page.offsetLeft].every(n => Number.isInteger(n * devicePixelRatio)), "Aligned PDF margin");
