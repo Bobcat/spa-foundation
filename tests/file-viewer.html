@@ -62,11 +62,25 @@
       ["id", "description", "cost", "001", 'north, "east"\r\nsouth', "=2+2", "", "", ""]), "CSV fields");
     host.querySelector("button:last-child").click();
     check(host.querySelector("pre").textContent === csv && host.querySelector("table").hidden, "CSV source");
+    const dutch = 'id;"omzet, ""netto""\r\nin euro";naam\r\n001;3,50;"de Vries; A."';
+    await open("prijzen.csv", dutch);
+    check(cells().join("|") === 'id|omzet, "netto"\r\nin euro|naam|001|3,50|de Vries; A.', "Semicolon CSV");
+    host.querySelector("button:last-child").click();
+    check(host.querySelector("pre").textContent === dutch, "Semicolon source");
+    await open("quoted.csv", '"a;b"\n"c;d"\n');
+    check(cells().join("|") === "a;b|c;d", "Ignore quoted semicolons");
+    await open("mixed.csv", 'a;b,c\n1,2');
+    check(cells().join("|") === "a;b|c|1|2", "Prefer comma when ambiguous");
+    await open("prices.tsv", "id;code\tamount\n001\t3,50");
+    check(cells().join("|") === "id;code|amount|001|3,50", "TSV uses tabs");
     await open("sheet.tsv", 'one\ttwo\r"a\tb"\t"<img src=""/never-load"">"\r');
     check(cells().join("|") === 'one|two|a\tb|<img src="/never-load">' && !host.querySelector("img"), "TSV");
-    for (const bad of ['a,"no end', '"quoted"extra,b', 'a,b"c']) {
-      await open("bad.csv", bad);
-      check(!cells().length && host.querySelector("pre").textContent === bad, "Malformed CSV");
+    for (const bad of ['a,"no end', '"quoted"extra,b', 'a,b"c', 'id, "name, first"',
+      'id,name,price\n1,a,2\n2,b,3\n3,c,4\n4,5" pipe,5\n' + prefix,
+      'id;name\n1;"ok"extra\n' + prefix]) {
+      const result = await open("bad.csv", bad);
+      check(result.includes("Showing the source") && !cells().length, "Explain malformed CSV");
+      check(host.querySelector("pre").textContent === bad.slice(0, 256 * 1024), "Malformed CSV source");
     }
     const row = Array(40).fill("a").join(",");
     await open("exact.csv", (row + "\n").repeat(200));
@@ -77,6 +91,10 @@
       await open("cut.csv", "keep,row\n" + partial + prefix);
       check(cells().join("|") === "keep|row", "Omit cut record");
     }
+    host.style.width = "400px";
+    await open("long.csv", "id;name\n1;" + "word ".repeat(120));
+    check(host.scrollWidth === host.clientWidth, "Wrap long text cells");
+    host.style.width = "";
     host.scrollLeft = 100;
     viewer.open("old", new Blob([prefix]));
     check(await open("new", "latest") === "latest" && host.scrollLeft === 0, "Replace during read");
