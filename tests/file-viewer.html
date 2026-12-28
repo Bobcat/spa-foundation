@@ -234,13 +234,31 @@
     check(host.querySelector("input").value === "1", "First PDF page");
     check(host.querySelector('[title="Previous page"]').disabled, "No previous page");
     check(host.tabIndex === -1 && host.querySelector(".pdf-scroll").tabIndex === 0, "One scroll region");
-    const offset = parseFloat(getComputedStyle(canvas().parentElement).left) * devicePixelRatio;
-    if (Number.isInteger(4 * devicePixelRatio)) check(Number.isInteger(offset), "Aligned PDF margin");
+    const page = canvas().parentElement;
+    if (Number.isInteger(4 * devicePixelRatio)) {
+      check([page.offsetTop, page.offsetLeft].every(n => Number.isInteger(n * devicePixelRatio)), "Aligned PDF margin");
+    }
     host.querySelector('[title="Next page"]').click();
     await waitFor(painted);
     check(host.querySelector("input").value === "2", "Second PDF page");
     const scroll = host.querySelector(".pdf-scroll");
     check(scroll.scrollTop > 0, "Scrolled to page 2");
+    const width = canvas().clientWidth;
+    host.querySelector('[title="Fit page"]').click();
+    await waitFor(painted);
+    check(canvas().clientHeight <= scroll.clientHeight && canvas().clientWidth <= scroll.clientWidth, "Fit page");
+    host.querySelector('[title="Fit page width"]').click();
+    await waitFor(painted);
+    check(canvas().clientWidth === width && host.querySelector("input").value === "2", "Restore page width");
+    const zoom = host.querySelector('[aria-label="Zoom percentage"]');
+    for (const [value, expected] of [["87,5", "87.5%"], ["125%", "125%"], ["12x", "125%"],
+                                     ["0", "125%"], ["10", "25%"], ["450", "400%"]]) {
+      zoom.focus();
+      zoom.value = value;
+      zoom.blur();
+      check(zoom.value === expected, "Zoom " + value);
+    }
+    host.querySelector('[title="Fit page width"]').click();
     scroll.scrollTop = 0;
     await waitFor(() => host.querySelector("input").value === "1" && painted());
     await waitFor(() => host.querySelector('[data-page="1"] .pdf-text')?.textContent.includes("The lighthouse"));
