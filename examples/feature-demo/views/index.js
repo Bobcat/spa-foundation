@@ -165,6 +165,7 @@ const views = {
         </section>
       </div>
       <div role="status"></div>
+      <p>Let the layout set the width of <code>#preview</code> so the PDF toolbar can adapt to it.</p>
       <p>Choose Fit or Actual size for PNG, JPEG and WebP files up to 8,192 pixels per side and
         16,777,216 pixels in total.</p>
       <p>Tables show up to 200 rows and 40 columns. Choose Source to see the original text.

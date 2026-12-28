@@ -258,7 +258,15 @@
       zoom.blur();
       check(zoom.value === expected, "Zoom " + value);
     }
+    await waitFor(painted);
+    const sheet = canvas().parentElement;
+    const readingPosition = () => (scroll.scrollTop + scroll.clientHeight / 2 - sheet.offsetTop) / sheet.clientHeight;
+    scroll.scrollTop = sheet.offsetTop + sheet.clientHeight * .6;
+    await new Promise(resolve => scroll.addEventListener("scroll", resolve, { once: true }));
+    const beforeFit = readingPosition();
     host.querySelector('[title="Fit page width"]').click();
+    await waitFor(painted);
+    check(Math.abs(readingPosition() - beforeFit) < .01, "Keep reading position when fitting page width");
     scroll.scrollTop = 0;
     await waitFor(() => host.querySelector("input").value === "1" && painted());
     await waitFor(() => host.querySelector('[data-page="1"] .pdf-text')?.textContent.includes("The lighthouse"));
