@@ -103,6 +103,116 @@
     await new Promise(resolve => setTimeout(resolve, 50));
     check(!host.firstChild, "Clear during read");
     check(!performance.getEntriesByType("resource").some(r => r.name.includes("/pdfjs/")), "Lazy PDF.js");
+    const sample = document.createElement("canvas");
+    sample.width = 640;
+    sample.height = 320;
+    const context = sample.getContext("2d");
+    context.fillStyle = "red";
+    context.fillRect(0, 0, 320, 320);
+    const encode = type => new Promise(resolve => sample.toBlob(resolve, type));
+    const png = await encode("image/png");
+    const picture = () => host.querySelector("canvas");
+    const loadImage = async (name, data) => {
+      viewer.open(name, new Blob([data], { type: "application/octet-stream" }));
+      await waitFor(() => picture()?.width || host.textContent.includes("Could not display"));
+      check(picture(), name + " did not decode");
+      return picture();
+    };
+    host.style.height = "22rem";
+    host.style.width = "350px";
+    const original = await loadImage("photo.PNG", png);
+    const frame = host.querySelector(".image-frame");
+    check(Math.abs(original.width - Math.min(640, original.clientWidth * devicePixelRatio)) <= 2, "Fit resolution");
+    check(original.clientWidth <= frame.clientWidth && original.clientHeight <= frame.clientHeight &&
+      Math.abs(original.clientWidth - 2 * original.clientHeight) <= 1, "Fit both dimensions");
+    host.querySelector("button:last-of-type").click();
+    check(original.width === 640 && original.height === 320 && original.clientWidth === 640 &&
+      frame.scrollWidth > frame.clientWidth, "Actual size");
+    frame.scrollTo(120, 40);
+    host.querySelector("button").click();
+    await waitFor(() => original.clientWidth && original.clientWidth <= frame.clientWidth);
+    check(!frame.scrollLeft && !frame.scrollTop, "Reset scroll on fit");
+    const firstWidth = original.clientWidth;
+    host.style.width = "240px";
+    await waitFor(() => original.clientWidth < firstWidth && original.clientWidth <= frame.clientWidth);
+    host.style.width = "";
+    // APP1 containing one little-endian EXIF entry, orientation 6 (90 degrees clockwise).
+    const jpeg = await encode("image/jpeg");
+    const exif = new Uint8Array([0xff, 0xe1, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0,
+      1, 0, 18, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]);
+    const rotated = new Blob([jpeg.slice(0, 2), exif, jpeg.slice(2)]);
+    const photo = await loadImage("phone.JpEg", await rotated.arrayBuffer());
+    host.querySelector("button:last-of-type").click();
+    check(original.width === 0 && photo.width === 320 && photo.height === 640, "Release and orient");
+    const red = y => photo.getContext("2d").getImageData(10, y, 1, 1).data[0];
+    check(red(10) > 240 && red(600) < 10, "Oriented pixels");
+    // 12 × 6 VP8L, VP8 and VP8X (with alpha).
+    const webp = [
+      "UklGRhwAAABXRUJQVlA4TA8AAAAvC0ABAAcQUcD+ByKi/wEA",
+      "UklGRjYAAABXRUJQVlA4ICoAAABwAQCdASoMAAYAAgA0JaACdAFAAAD++sQ//0JP/+Js//pNnwiowmkjsAA=",
+      "UklGRloAAABXRUJQVlA4WAoAAAAQAAAACwAABQAAQUxQSAoAAAABB9C/iAhERP8DVlA4ICoAAABwAQCdASoMAAYAAgA0JaACdAFAAAD++sQ//0JP/+Js//pNnwiowmkjsAA="
+    ].map(s => Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+    for (const data of webp) {
+      const shown = await loadImage("tile.webp", data);
+      check(shown.width === 12 && shown.height === 6, "WebP dimensions");
+    }
+    const alpha = picture().getContext("2d").getImageData(1, 1, 1, 1).data[3];
+    check(alpha > 120 && alpha < 135, "WebP transparency");
+    // A one-step reduction of this pattern can drop every line between samples.
+    sample.width = 2048;
+    sample.height = 512;
+    for (let x = 0; x < sample.width; x += 16) context.fillRect(x, 0, 2, sample.height);
+    host.style.width = "280px";
+    const lines = await loadImage("lines.png", await encode("image/png"));
+    const rowPixels = lines.getContext("2d").getImageData(0, 0, lines.width, 1).data;
+    let ink = 0;
+    for (let x = 3; x < rowPixels.length; x += 4) ink += rowPixels[x];
+    check(Math.abs(ink / lines.width - 32) < 5, "Retain fine lines at fit resolution");
+    host.style.width = "";
+    host.style.height = "8rem";
+    const decode = window.createImageBitmap;
+    let calls = 0;
+    window.createImageBitmap = () => { calls++; throw Error(); };
+    for (const [name, data] of [["bad.png", markup], ["fake.jpg", png], ["bad.webp", markup],
+        ["cut.jpg", jpeg.slice(0, 11)], ["truncated.png", png.slice(0, 20)]]) {
+      check((await open(name, data)).includes("Could not display"), "Reject " + name);
+    }
+    for (const [w, h] of [[0, 5], [8193, 1], [1, 8193], [4096, 4097]]) {
+      const bytes = await png.arrayBuffer();
+      const view = new DataView(bytes);
+      view.setUint32(16, w);
+      view.setUint32(20, h);
+      check((await open("bad.png", bytes)).includes(w ? "too large" : "Could not display"), "Check pixels");
+    }
+    for (const [file, offset] of [[webp[0], 21], [webp[1], 26], [webp[2], 24]]) {
+      const huge = file.slice();
+      huge[offset] = 1;
+      huge[offset + 1] = 32;
+      check((await open("huge.webp", huge)).includes("too large"), "Reject wide WebP");
+    }
+    const jpegHeader = new Uint8Array([0xff, 0xd8, 0xff, 0xff, 0xc2, 0, 8, 8, 0x20, 1, 0, 1, 1]);
+    check((await open("huge.jpg", jpegHeader)).includes("too large"), "Reject tall progressive JPEG");
+    // A standalone marker has no segment length. Never use the next marker as one.
+    for (const marker of [0, 1, 0xd0, 0xd7]) {
+      const bad = new Uint8Array(4 + 0xffc0 + 10);
+      bad.set([0xff, 0xd8, 0xff, marker, 0xff, 0xc0]);
+      bad.set([0xff, 0xc0, 0, 8, 8, 0, 8, 0, 8, 1], 4 + 0xffc0);
+      check((await open("bad.jpg", bad)).includes("Could not display"), "Reject standalone JPEG marker");
+    }
+    check(!calls, "Rejected before decoding");
+    let finish;
+    window.createImageBitmap = () => new Promise(resolve => { finish = resolve; });
+    viewer.open("photo.png", png);
+    await waitFor(() => finish);
+    window.createImageBitmap = decode;
+    const pending = await decode(png);
+    await open("latest.txt", "latest");
+    finish(pending);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    check(pending.width === 0 && host.textContent === "latest" && !picture(), "Discard late image");
+    viewer.open("truncated.png", png.slice(0, 30));
+    await waitFor(() => host.textContent.includes("Could not display"));
+    check(!picture(), "Invalid image data");
     const pdf = await (await fetch("../examples/feature-demo/notes.pdf")).blob();
     viewer.open("notes.PDF", pdf);
     check(await open("next.txt", "replaced") === "replaced", "Switch during PDF import");

@@ -113,19 +113,20 @@ function mountViewer(host) {
   const buttons = host.querySelectorAll("[data-sample]");
   buttons.forEach((button, i) => button.onclick = () => show(button.textContent, new Blob([samples[i]])));
   buttons[0].click();
-  host.querySelector("[data-pdf]").onclick = async () => {
+  host.querySelectorAll("[data-file]").forEach(button => button.onclick = async () => {
+    const name = button.textContent;
     loading?.abort();
     loading = new AbortController();
     const { signal } = loading;
     try {
-      const response = await fetch("./notes.pdf", { signal });
+      const response = await fetch(name, { signal });
       if (!response.ok) throw Error();
       const file = await response.blob();
-      if (!signal.aborted) show("notes.pdf", file);
+      if (!signal.aborted) show(name, file);
     } catch {
-      if (!signal.aborted) status.textContent = "Could not open the sample PDF.";
+      if (!signal.aborted) status.textContent = "Could not open " + name + ".";
     }
-  };
+  });
   host.querySelector("#viewer-files .primary").onclick = async () => {
     try {
       const [file] = await pickFiles();
