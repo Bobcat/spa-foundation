@@ -120,6 +120,8 @@ body {
 }
 
 .sidebar-header .icon-btn {
+  appearance: none;
+  -webkit-appearance: none;
   width: var(--sidebar-toggle-size);
   height: var(--sidebar-toggle-size);
   padding: 0;

@@ -2,18 +2,17 @@
 
 Lightweight JavaScript package for Single-Page Applications (SPA) with Routing, Sidebar/Shell State, Persistence, Theme Presets, Browser History, Keyboard Shortcuts, and Dialogs. Zero dependencies, no build step.
 
-## Live Demo
+## Live Demos
 
-Open the live demo to inspect the package in a browser.
-
-[Feature Demo](https://omniscripta.com/spa-foundation/examples/feature-demo/)
+- [Feature demo](https://omniscripta.com/spa-foundation/examples/feature-demo/) shows the shell, routes, and dialogs.
+- [File picker](https://omniscripta.com/spa-foundation/examples/file-picker/) lets you compare file selection on your device. Button B calls `pickFiles()`. The demo never uploads files.
 
 ## Package
 
 This repository contains the `@spa-foundation/core` package.
 
 - JavaScript entry: `@spa-foundation/core`
-- CSS entries: `@spa-foundation/core/base.css`, `@spa-foundation/core/shell.css`, `@spa-foundation/core/preset-classic.css`, `@spa-foundation/core/preset-modern.css`
+- CSS entries: `@spa-foundation/core/base.css`, `@spa-foundation/core/shell.css`, `@spa-foundation/core/preset-classic.css`, `@spa-foundation/core/preset-modern.css`, `@spa-foundation/core/preset-dark.css`
 - Module format: ES modules
 - Runtime dependencies: none
 
@@ -35,17 +34,22 @@ This repository contains the `@spa-foundation/core` package.
 - `DialogService`: Service to programmatically open and close dialogs.
 - `ModalController` & `createDialogDragController`: Primitives to attach backdrop, escape-key, and drag-to-move behaviors to custom dialog DOM nodes.
 - `createShellPersistence`: Synchronizes shell state and theme selections with LocalStorage.
+- Call `await pickFiles()` from a click handler to get an array of `File` objects. Cancelling returns an empty array.
+  - `multiple: true` allows more than one file.
+  - `preferFileSystem: false` always uses a standard file input. By default the picker uses `showOpenFilePicker()` when available.
 
 ## Repository Layout
 
 - `core/`: package source, exported CSS, and preset assets
 - `examples/feature-demo/`: no-build example app used in the live demo
+- `examples/file-picker/` compares the shared picker with standard HTML file inputs.
 
 ## Theme Presets
 
-The foundation provides two CSS presets that can be switched at runtime, plus a template for creating your own:
+You can switch presets at runtime or create your own from the template.
 
 - **Modern**: Light background with dock-style sidebar icons and subtle borders.
+- **Dark** uses the Modern layout with a dark palette.
 - **Classic**: Standard material dashboard layout with contrasting sidebar and active states.
 - **Custom**: A `preset-custom.css.template` file is included as a starting point to define your own project-specific design tokens.
 
@@ -55,4 +59,5 @@ The shell adapts to mobile screens below 600px, turning the sidebar into a fixed
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+The code is licensed under the [Apache License, Version 2.0](LICENSE).
+The Modern and Dark presets load the bundled Inter font, distributed under the [SIL Open Font License, Version 1.1](core/assets/inter/LICENSE.txt).

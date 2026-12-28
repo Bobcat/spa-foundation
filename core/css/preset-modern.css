@@ -1,4 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+/* Inter 4.1 · https://github.com/rsms/inter/releases/tag/v4.1 */
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/inter/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
   /* Modern preset: modern shell tint + readability tweaks */
@@ -37,28 +43,31 @@
 
 .sidebar-header .icon-btn .toggle-icon.material-symbols-outlined {
   font-size: 0;
+  position: relative;
 }
 
 .sidebar-header .icon-btn .toggle-icon.material-symbols-outlined::before {
   content: "";
-  display: block;
-  width: 20px;
-  height: 20px;
-  background-color: currentColor;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  -webkit-mask-size: contain;
+  position: absolute;
+  inset: 3px;
+  border: 1.75px solid currentColor;
+  border-radius: 4px;
 }
 
-.sidebar.expanded .sidebar-header .icon-btn .toggle-icon.material-symbols-outlined::before {
-  mask-image: url("../assets/sidebar-toggle-dock-left.svg");
-  -webkit-mask-image: url("../assets/sidebar-toggle-dock-left.svg");
+.sidebar-header .icon-btn .toggle-icon.material-symbols-outlined::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 999px;
+  background: currentColor;
 }
 
-.sidebar:not(.expanded) .sidebar-header .icon-btn .toggle-icon.material-symbols-outlined::before {
-  mask-image: url("../assets/sidebar-toggle-dock-right.svg");
-  -webkit-mask-image: url("../assets/sidebar-toggle-dock-right.svg");
+.sidebar.expanded .sidebar-header .icon-btn .toggle-icon.material-symbols-outlined::after {
+  left: 6px;
+}
+
+.sidebar:not(.expanded) .sidebar-header .icon-btn .toggle-icon.material-symbols-outlined::after {
+  right: 6px;
 }
