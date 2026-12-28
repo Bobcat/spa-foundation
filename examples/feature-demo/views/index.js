@@ -103,7 +103,7 @@ const views = {
             <li><span><a href="#shell" data-route="shell">Sidebar State</a> tracks whether the sidebar is open.</span></li>
             <li><span><a href="#shell-state" data-route="shell-state">Persistence</a> remembers the sidebar and theme across visits.</span></li>
             <li><span><a href="#split" data-route="split">Split Pane</a> adds a draggable divider between two panes you provide.</span></li>
-            <li><span><a href="#file-viewer" data-route="file-viewer">File Viewer</a> displays local text files and source code in a resizable pane.</span></li>
+            <li><span><a href="#file-viewer" data-route="file-viewer">File Viewer</a> displays PDFs, text files and source code in a resizable pane.</span></li>
             <li><span><a href="#dialogs" data-route="dialogs">Dialogs</a> can open over the current view and move when you drag the title bar.</span></li>
             <li><span><a href="#shortcuts" data-route="shortcuts">Keyboard Shortcuts</a> take you directly to a view.</span></li>
             <li><span><a href="#presets" data-route="presets">Theme Presets</a> change the look of the app.</span></li>
@@ -146,12 +146,13 @@ const views = {
   `,
   "file-viewer": renderFeatureView({
     title: "File Viewer",
-    summary: "Preview up to 256 KiB of UTF-8 text. Files stay in this browser. Markup appears as source.",
+    summary: "Read a PDF one page at a time or preview up to 256 KiB of UTF-8 text. Files stay in this browser.",
     demo: `
       <div class="viewer-demo">
         <div id="viewer-files">
           <button type="button" class="primary">Open file…</button>
           <button type="button" data-sample>notes.txt</button>
+          <button type="button" data-pdf>notes.pdf</button>
           <button type="button" data-sample>drawing.svg</button>
         </div>
         <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="File list width" aria-controls="viewer-files" tabindex="0"></div>

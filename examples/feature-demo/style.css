@@ -71,7 +71,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--split-width, 70%);
   grid-template-rows: minmax(0, 1fr);
-  height: 22rem;
+  height: clamp(24rem, 62dvh, 44rem);
   margin-top: 1rem;
   border: 1px solid var(--border);
   border-radius: 10px;
