@@ -91,32 +91,34 @@ const views = {
     <section class="view feature-view">
       <div class="feature-header">
         <h1>Introduction</h1>
-        <p><code>spa-foundation</code> is a plain-JS Single Page Application (SPA) foundation package that provides routing, shell state, dialog lifecycle, draggable dialog primitives and optional visual presets.</p>
+        <p><code>spa-foundation</code> gives single-page apps a responsive sidebar, navigation and reusable controls.
+          It runs in the browser with plain JavaScript and CSS, without a build step.</p>
       </div>
       <div class="feature-grid intro-grid">
         <article class="panel intro-wide">
-          <h2>What It Does</h2>
+          <h2>Explore the demos</h2>
           <ul class="stack feature-list">
-            <li><span>Mounts route views into a single host container</span></li>
-            <li><span>Tracks sidebar open and close state</span></li>
-            <li><span>Persists selected theme, sidebar state, and corner style across page refreshes</span></li>
-            <li><span>Keeps back and forward navigation inside the SPA via hash routes</span></li>
-            <li><span>Allows apps to bind arbitrary keyboard shortcuts directly to routes</span></li>
-            <li><span>Allows visual presets to layer on top of base and shell CSS</span></li>
-            <li><span>Provides dialog open and close semantics via <code>DialogService</code> and <code>ModalController</code></span></li>
-            <li><span>Provides a shared dialog layout, with optional dragging from the title bar</span></li>
+            <li><span><a href="#router" data-route="router">Routing</a> switches views without reloading the page.</span></li>
+            <li><span><a href="#history" data-route="history">Browser History</a> lets you revisit views with Back and Forward.</span></li>
+            <li><span><a href="#shell" data-route="shell">Sidebar State</a> tracks whether the sidebar is open.</span></li>
+            <li><span><a href="#shell-state" data-route="shell-state">Persistence</a> remembers the sidebar and theme across visits.</span></li>
+            <li><span><a href="#split" data-route="split">Split Pane</a> adds a draggable divider between two panes you provide.</span></li>
+            <li><span><a href="#dialogs" data-route="dialogs">Dialogs</a> can open over the current view and move when you drag the title bar.</span></li>
+            <li><span><a href="#shortcuts" data-route="shortcuts">Keyboard Shortcuts</a> take you directly to a view.</span></li>
+            <li><span><a href="#presets" data-route="presets">Theme Presets</a> change the look of the app.</span></li>
+            <li><span><a href="../file-picker/">File Picker</a> lets you try <code>pickFiles()</code> with button B. Files stay on your device.</span></li>
           </ul>
         </article>
         <article class="panel">
           <h2>Package Scope</h2>
           <ul class="stack feature-list">
-            <li><span>Core JS: <code>RouterCore.js</code>, <code>ShellState.js</code>, <code>DialogService.js</code>, <code>ModalController.js</code>, <code>DialogDragController.js</code>, <code>DialogAnchor.js</code>, <code>RouteHotkeys.js</code></span></li>
-            <li><span>Core CSS: <code>base.css</code>, <code>shell.css</code>, <code>preset-classic.css</code>, <code>preset-modern.css</code></span></li>
+            <li><span>Core JS <code data-scope="js"></code></span></li>
+            <li><span>Core CSS <code data-scope="css"></code></span></li>
           </ul>
         </article>
         <article class="panel">
-          <h2>Current package metrics</h2>
-          <p>These numbers are recalculated from the current core source files each time this introduction view mounts.</p>
+          <h2>Core size</h2>
+          <p>Counts non-empty lines in the core files each time you open this page. Demo code is excluded.</p>
           <div class="metric-grid">
             <article class="metric-card">
               <span class="metric-label">JS files</span>
@@ -127,11 +129,11 @@ const views = {
               <strong class="metric-value" data-metric="css-files">...</strong>
             </article>
             <article class="metric-card">
-              <span class="metric-label">JS non-empty Lines of Code</span>
+              <span class="metric-label">JavaScript lines</span>
               <strong class="metric-value" data-metric="js-lines">...</strong>
             </article>
             <article class="metric-card">
-              <span class="metric-label">CSS non-empty Lines of Code</span>
+              <span class="metric-label">CSS lines</span>
               <strong class="metric-value" data-metric="css-lines">...</strong>
             </article>
           </div>
@@ -139,6 +141,37 @@ const views = {
       </div>
     </section>
   `,
+  split: renderFeatureView({
+    title: "Split Pane",
+    summary: "Drag the divider to resize the preview. Double-click to return to equal widths.",
+    demo: `
+      <div class="split-demo">
+        <div id="notes">Notes</div>
+        <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Notes width" aria-controls="notes" tabindex="0"></div>
+        <div>Preview</div>
+      </div>
+      <p>Tab to the divider and use the left and right arrows. Hold Shift for larger steps.
+        The preview keeps its width when you reopen this demo.</p>
+    `,
+    code: `<div class="split-demo">
+  <div id="notes">Notes</div>
+  <div class="split-handle" role="separator" aria-orientation="vertical"
+       aria-label="Notes width" aria-controls="notes" tabindex="0"></div>
+  <div>Preview</div>
+</div>
+
+.split-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--split-width, 50%);
+  grid-template-rows: 1fr;
+}
+.split-demo > :last-child { grid-area: 1 / 2; }
+
+const unbind = bindSplitPane(document.querySelector(".split-handle"), {
+  storageKey: "spa-foundation.feature-demo.split"
+});
+// Call unbind() when leaving the view.`
+  }),
   router: renderFeatureView({
     title: "Routing",
     summary: "Routes mount into the right panel and swap without a page reload.",

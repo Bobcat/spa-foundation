@@ -6,17 +6,23 @@ const coreSourceFiles = [
   "../../core/src/ModalController.js",
   "../../core/src/DialogDragController.js",
   "../../core/src/DialogAnchor.js",
-  "../../core/src/RouteHotkeys.js"
+  "../../core/src/RouteHotkeys.js",
+  "../../core/src/FilePicker.js",
+  "../../core/src/SplitPane.js"
 ];
 
 const coreCssFiles = [
   "../../core/css/base.css",
   "../../core/css/shell.css",
   "../../core/css/preset-classic.css",
-  "../../core/css/preset-modern.css"
+  "../../core/css/preset-modern.css",
+  "../../core/css/preset-dark.css"
 ];
 
 export async function refreshCoreMetrics() {
+  for (const [type, files] of [["js", coreSourceFiles], ["css", coreCssFiles]]) {
+    document.querySelector(`[data-scope="${type}"]`).textContent = files.map(path => path.split("/").pop()).join(", ");
+  }
   const jsFilesNode = document.querySelector('[data-metric="js-files"]');
   const cssFilesNode = document.querySelector('[data-metric="css-files"]');
   const jsLinesNode = document.querySelector('[data-metric="js-lines"]');

@@ -5,6 +5,7 @@ import {
   ModalController,
   createDialogDragController,
   bindRouteHotkeys,
+  bindSplitPane,
   bindMobileSidebarDismiss,
   createShellPersistence
 } from "../../core/src/index.js";
@@ -90,6 +91,7 @@ const router = new RouterCore(appRoot, {
 });
 
 Object.entries(views).forEach(([name, html]) => {
+  let unbind;
   router.register(name, {
     mount(host) {
       host.innerHTML = html;
@@ -97,7 +99,11 @@ Object.entries(views).forEach(([name, html]) => {
       syncSidebarRadiusButton();
       syncShellStateStatus();
       if (name === "introduction") refreshCoreMetrics();
-    }
+      if (name === "split") unbind = bindSplitPane(host.querySelector(".split-handle"), {
+        storageKey: "spa-foundation.feature-demo.split"
+      });
+    },
+    unmount() { unbind?.(); }
   });
 });
 
