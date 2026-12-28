@@ -3,7 +3,7 @@
 <title>File viewer checks</title>
 <link rel="stylesheet" href="../file-viewer/style.css">
 <p id="result">Running…</p>
-<div id="preview" style="height: 8rem"></div>
+<div id="preview" style="height: 8rem" tabindex="0"></div>
 <script type="module">
   import { createFileViewer } from "../file-viewer/index.js";
 
@@ -69,6 +69,9 @@
     const painted = () => canvas()?.width && canvas().getContext("2d").getImageData(0, 0, 1, 1).data[3];
     await waitFor(painted);
     check(host.querySelector("input").value === "1", "First PDF page");
+    check(host.tabIndex === -1 && host.querySelector(".pdf-scroll").tabIndex === 0, "One scroll region");
+    const offset = parseFloat(getComputedStyle(canvas()).marginLeft) * devicePixelRatio;
+    if (Number.isInteger(4 * devicePixelRatio)) check(Number.isInteger(offset), "Aligned PDF margin");
     host.querySelector('[title="Next page"]').click();
     await waitFor(painted);
     check(host.querySelector("input").value === "2", "Second PDF page");
@@ -76,6 +79,7 @@
     viewer.open("invalid.pdf", new Blob(["broken"]));
     check(old.width === 0, "Released canvas");
     await waitFor(() => host.textContent.includes("Could not display"));
+    check(host.tabIndex === 0, "Restore host tab order");
     viewer.clear();
     result.textContent = "PASS";
   } catch (error) {
