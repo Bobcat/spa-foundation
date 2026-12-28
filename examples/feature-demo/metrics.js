@@ -41,7 +41,7 @@ export async function refreshCoreMetrics() {
     const [jsLines, cssLines, viewerJS, viewerCSS] = await Promise.all([
       readTotalNonEmptyLines(coreSourceFiles),
       readTotalNonEmptyLines(coreCssFiles),
-      readNonEmptyLineCount("../../file-viewer/index.js"),
+      readTotalNonEmptyLines(["../../file-viewer/index.js", "../../file-viewer/pdf.js"]),
       readNonEmptyLineCount("../../file-viewer/style.css")
     ]);
 

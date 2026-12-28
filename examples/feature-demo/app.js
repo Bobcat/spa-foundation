@@ -101,7 +101,9 @@ function mountViewer(host) {
     "Field notes · 08:15\n\nLocation   Texel\nWind       NW, 14 km/h\nTemp       16 °C\n\n09:00  Walk to the lighthouse\n11:30  Ferry to Den Helder",
     '<svg viewBox="0 0 100 100">\n  <circle cx="50" cy="50" r="30" fill="gold"/>\n</svg>'
   ];
+  let loading;
   function show(name, blob) {
+    loading?.abort();
     status.textContent = "";
     title.textContent = name;
     viewer.open(name, blob);
@@ -109,6 +111,19 @@ function mountViewer(host) {
   const buttons = host.querySelectorAll("[data-sample]");
   buttons.forEach((button, i) => button.onclick = () => show(button.textContent, new Blob([samples[i]])));
   buttons[0].click();
+  host.querySelector("[data-pdf]").onclick = async () => {
+    loading?.abort();
+    loading = new AbortController();
+    const { signal } = loading;
+    try {
+      const response = await fetch("./notes.pdf", { signal });
+      if (!response.ok) throw Error();
+      const file = await response.blob();
+      if (!signal.aborted) show("notes.pdf", file);
+    } catch {
+      if (!signal.aborted) status.textContent = "Could not open the sample PDF.";
+    }
+  };
   host.querySelector("#viewer-files .primary").onclick = async () => {
     try {
       const [file] = await pickFiles();
@@ -117,7 +132,7 @@ function mountViewer(host) {
       status.textContent = "Could not open this file.";
     }
   };
-  return () => { viewer.clear(); unbind(); };
+  return () => { loading?.abort(); viewer.clear(); unbind(); };
 }
 
 Object.entries(views).forEach(([name, html]) => {

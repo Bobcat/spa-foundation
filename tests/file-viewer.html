@@ -3,7 +3,7 @@
 <title>File viewer checks</title>
 <link rel="stylesheet" href="../file-viewer/style.css">
 <p id="result">Running…</p>
-<div id="preview" style="height: 8rem"></div>
+<div id="preview" style="height: 8rem" tabindex="0"></div>
 <script type="module">
   import { createFileViewer } from "../file-viewer/index.js";
 
@@ -33,7 +33,6 @@
     check(await open("drawing.svg", markup) === markup && !host.querySelector("svg"), "Literal markup");
     check(await open("unknown.xyz", "日本語") === "日本語", "UTF-8");
     check((await open("empty", "")).includes("empty"), "Empty file");
-    check((await open("scan.PDF", "%PDF-1.6")).includes("No preview"), "PDF unavailable");
     const log = "\x1b[31mFAILED\x1b[0m";
     check(await open("test.log", log) === log, "Literal ANSI escape codes");
     for (const data of ["a\0b", "\x1a", "\x1c", new Uint8Array([0xff]), new Uint8Array([0xc3])]) {
@@ -50,6 +49,38 @@
     viewer.clear();
     await new Promise(resolve => setTimeout(resolve, 50));
     check(!host.firstChild, "Clear during read");
+    check(!performance.getEntriesByType("resource").some(r => r.name.includes("/pdfjs/")), "Lazy PDF.js");
+    const pdf = await (await fetch("../examples/feature-demo/notes.pdf")).blob();
+    viewer.open("notes.PDF", pdf);
+    check(await open("next.txt", "replaced") === "replaced", "Switch during PDF import");
+    function waitFor(test) {
+      return new Promise((resolve, reject) => {
+        const deadline = Date.now() + 8000;
+        function poll() {
+          if (test()) resolve();
+          else if (Date.now() > deadline) reject(Error("Timed out: " + host.textContent));
+          else setTimeout(poll, 25);
+        }
+        poll();
+      });
+    }
+    viewer.open("notes.PDF", pdf);
+    const canvas = () => host.querySelector("canvas");
+    const painted = () => canvas()?.width && canvas().getContext("2d").getImageData(0, 0, 1, 1).data[3];
+    await waitFor(painted);
+    check(host.querySelector("input").value === "1", "First PDF page");
+    check(host.tabIndex === -1 && host.querySelector(".pdf-scroll").tabIndex === 0, "One scroll region");
+    const offset = parseFloat(getComputedStyle(canvas()).marginLeft) * devicePixelRatio;
+    if (Number.isInteger(4 * devicePixelRatio)) check(Number.isInteger(offset), "Aligned PDF margin");
+    host.querySelector('[title="Next page"]').click();
+    await waitFor(painted);
+    check(host.querySelector("input").value === "2", "Second PDF page");
+    const old = canvas();
+    viewer.open("invalid.pdf", new Blob(["broken"]));
+    check(old.width === 0, "Released canvas");
+    await waitFor(() => host.textContent.includes("Could not display"));
+    check(host.tabIndex === 0, "Restore host tab order");
+    viewer.clear();
     result.textContent = "PASS";
   } catch (error) {
     result.textContent = "FAIL " + error;
