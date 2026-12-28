@@ -6,11 +6,13 @@ import {
   createDialogDragController,
   bindRouteHotkeys,
   bindSplitPane,
+  pickFiles,
   bindMobileSidebarDismiss,
   createShellPersistence
 } from "../../core/src/index.js";
 import { views } from "./views/index.js";
 import { refreshCoreMetrics } from "./metrics.js";
+import { createFileViewer } from "../../file-viewer/index.js";
 
 // === Phase 1: State + Services ===
 // Build all runtime state and service objects first.
@@ -90,6 +92,34 @@ const router = new RouterCore(appRoot, {
   }
 });
 
+function mountViewer(host) {
+  const viewer = createFileViewer(host.querySelector("#preview"));
+  const title = host.querySelector("#viewer-name");
+  const status = host.querySelector('[role="status"]');
+  const unbind = bindSplitPane(host.querySelector(".split-handle"), { minLeft: 140, minRight: 180 });
+  const samples = [
+    "Field notes · 08:15\n\nLocation   Texel\nWind       NW, 14 km/h\nTemp       16 °C\n\n09:00  Walk to the lighthouse\n11:30  Ferry to Den Helder",
+    '<svg viewBox="0 0 100 100">\n  <circle cx="50" cy="50" r="30" fill="gold"/>\n</svg>'
+  ];
+  function show(name, blob) {
+    status.textContent = "";
+    title.textContent = name;
+    viewer.open(name, blob);
+  }
+  const buttons = host.querySelectorAll("[data-sample]");
+  buttons.forEach((button, i) => button.onclick = () => show(button.textContent, new Blob([samples[i]])));
+  buttons[0].click();
+  host.querySelector("#viewer-files .primary").onclick = async () => {
+    try {
+      const [file] = await pickFiles();
+      if (file && title.isConnected) show(file.name, file);
+    } catch {
+      status.textContent = "Could not open this file.";
+    }
+  };
+  return () => { viewer.clear(); unbind(); };
+}
+
 Object.entries(views).forEach(([name, html]) => {
   let unbind;
   router.register(name, {
@@ -99,6 +129,7 @@ Object.entries(views).forEach(([name, html]) => {
       syncSidebarRadiusButton();
       syncShellStateStatus();
       if (name === "introduction") refreshCoreMetrics();
+      if (name === "file-viewer") unbind = mountViewer(host);
       if (name === "split") unbind = bindSplitPane(host.querySelector(".split-handle"), {
         storageKey: "spa-foundation.feature-demo.split"
       });

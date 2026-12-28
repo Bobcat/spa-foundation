@@ -27,6 +27,8 @@ export async function refreshCoreMetrics() {
   const cssFilesNode = document.querySelector('[data-metric="css-files"]');
   const jsLinesNode = document.querySelector('[data-metric="js-lines"]');
   const cssLinesNode = document.querySelector('[data-metric="css-lines"]');
+  const viewerJSNode = document.querySelector('[data-metric="viewer-js"]');
+  const viewerCSSNode = document.querySelector('[data-metric="viewer-css"]');
 
   if (!jsFilesNode || !cssFilesNode || !jsLinesNode || !cssLinesNode) return;
 
@@ -36,16 +38,21 @@ export async function refreshCoreMetrics() {
   cssLinesNode.textContent = "...";
 
   try {
-    const [jsLines, cssLines] = await Promise.all([
+    const [jsLines, cssLines, viewerJS, viewerCSS] = await Promise.all([
       readTotalNonEmptyLines(coreSourceFiles),
-      readTotalNonEmptyLines(coreCssFiles)
+      readTotalNonEmptyLines(coreCssFiles),
+      readNonEmptyLineCount("../../file-viewer/index.js"),
+      readNonEmptyLineCount("../../file-viewer/style.css")
     ]);
 
     jsLinesNode.textContent = String(jsLines);
     cssLinesNode.textContent = String(cssLines);
+    viewerJSNode.textContent = viewerJS;
+    viewerCSSNode.textContent = viewerCSS;
   } catch (error) {
     jsLinesNode.textContent = "n/a";
     cssLinesNode.textContent = "n/a";
+    viewerJSNode.textContent = viewerCSSNode.textContent = "n/a";
     console.error("Failed to recalculate core metrics", error);
   }
 }
