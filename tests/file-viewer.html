@@ -42,6 +42,41 @@
     check(await open("limit", prefix + "y") === prefix + "y", "Exact size");
     check((await open("large", prefix + "éz")).includes("256 KiB"), "Truncation notice");
     check(host.querySelector("pre").textContent === prefix, "Split UTF-8 character");
+    const json = '{"id":9007199254740993,"id":1.20e+3,"s":"[ , \\" ]","n":[{},true]}';
+    await open("report.JSON", json);
+    check(host.querySelector("pre").textContent ===
+      '{\n  "id": 9007199254740993,\n  "id": 1.20e+3,\n  "s": "[ , \\" ]",\n  "n": [\n    {},\n    true\n  ]\n}', "JSON values");
+    host.querySelector("button:last-child").click();
+    check(host.querySelector("pre:not([hidden])").textContent === json, "JSON source");
+    await open("bad.json", '{"id":');
+    check(!host.querySelector("button") && host.querySelector("pre").textContent === '{"id":', "Invalid JSON");
+    await open("big.json", "[] " + prefix);
+    check(!host.querySelector("button"), "Valid prefix of oversized JSON");
+    await open("deep.json", "[".repeat(8000) + "]".repeat(8000));
+    check(!host.querySelector("button"), "Bound JSON indentation");
+    check(await open("notes.md", "# Notes") === "# Notes", "Markdown without a renderer");
+    const csv = 'id,description,cost\r\n001,"north, ""east""\r\nsouth",=2+2\r\n,,';
+    await open("sheet.CSV", csv);
+    const cells = () => [...host.querySelectorAll("td")].map(cell => cell.textContent);
+    check(JSON.stringify(cells()) === JSON.stringify(
+      ["id", "description", "cost", "001", 'north, "east"\r\nsouth', "=2+2", "", "", ""]), "CSV fields");
+    host.querySelector("button:last-child").click();
+    check(host.querySelector("pre").textContent === csv && host.querySelector("table").hidden, "CSV source");
+    await open("sheet.tsv", 'one\ttwo\r"a\tb"\t"<img src=""/never-load"">"\r');
+    check(cells().join("|") === 'one|two|a\tb|<img src="/never-load">' && !host.querySelector("img"), "TSV");
+    for (const bad of ['a,"no end', '"quoted"extra,b', 'a,b"c']) {
+      await open("bad.csv", bad);
+      check(!cells().length && host.querySelector("pre").textContent === bad, "Malformed CSV");
+    }
+    const row = Array(40).fill("a").join(",");
+    await open("exact.csv", (row + "\n").repeat(200));
+    check(cells().length === 8000 && !host.querySelector(".file-viewer-notice"), "Exact table limits");
+    const message = await open("large.csv", (row + ",extra\n").repeat(201));
+    check(cells().length === 8000 && message.includes("200 rows") && message.includes("40 columns"), "Table limits");
+    for (const partial of ['"new\n', "new,"]) {
+      await open("cut.csv", "keep,row\n" + partial + prefix);
+      check(cells().join("|") === "keep|row", "Omit cut record");
+    }
     host.scrollLeft = 100;
     viewer.open("old", new Blob([prefix]));
     check(await open("new", "latest") === "latest" && host.scrollLeft === 0, "Replace during read");

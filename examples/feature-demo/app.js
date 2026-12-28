@@ -99,7 +99,9 @@ function mountViewer(host) {
   const unbind = bindSplitPane(host.querySelector(".split-handle"), { minLeft: 140, minRight: 180 });
   const samples = [
     "Field notes · 08:15\n\nLocation   Texel\nWind       NW, 14 km/h\nTemp       16 °C\n\n09:00  Walk to the lighthouse\n11:30  Ferry to Den Helder",
-    '<svg viewBox="0 0 100 100">\n  <circle cx="50" cy="50" r="30" fill="gold"/>\n</svg>'
+    '<svg viewBox="0 0 100 100">\n  <circle cx="50" cy="50" r="30" fill="gold"/>\n</svg>',
+    'Stop,Time,Location\n001,09:00,"Lighthouse, Texel"\n002,11:30,Den Helder',
+    '{"island":"Texel","temperature":16,"wind":{"direction":"NW","km/h":14}}'
   ];
   let loading;
   function show(name, blob) {
