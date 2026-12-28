@@ -146,7 +146,7 @@ const views = {
   `,
   "file-viewer": renderFeatureView({
     title: "File Viewer",
-    summary: "Read a PDF one page at a time or preview up to 256 KiB of UTF-8 text. Files stay in this browser.",
+    summary: "Scroll through a PDF and select text, or preview up to 256 KiB of UTF-8 text. Files stay in this browser.",
     demo: `
       <div class="viewer-demo">
         <div id="viewer-files">
