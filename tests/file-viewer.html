@@ -67,6 +67,17 @@
     check(cells().join("|") === 'id|omzet, "netto"\r\nin euro|naam|001|3,50|de Vries; A.', "Semicolon CSV");
     host.querySelector("button:last-child").click();
     check(host.querySelector("pre").textContent === dutch, "Semicolon source");
+    for (const [name, delimiter] of [["prijzen.CSV", ";"], ["prijzen.tsv", "\t"]]) {
+      const bytes = new Uint8Array([0xe9, delimiter.charCodeAt(0), 0x80]);
+      const message = await open(name, bytes);
+      check(message.includes("Windows-1252") && cells().join("|") === "é|€", "Windows-1252 table");
+      host.querySelector("button:last-child").click();
+      check(host.querySelector("pre").textContent === "é" + delimiter + "€", "Windows-1252 source");
+      await open(name, "é" + delimiter + "€");
+      check(!host.querySelector(".file-viewer-notice") && cells().join("|") === "é|€", "Prefer UTF-8");
+    }
+    const binary = await open("bad.csv", new Uint8Array([0xff, 0, 0x80]));
+    check(binary.includes("No preview") && !binary.includes("Windows-1252"), "Reject binary CSV");
     await open("quoted.csv", '"a;b"\n"c;d"\n');
     check(cells().join("|") === "a;b|c;d", "Ignore quoted semicolons");
     await open("mixed.csv", 'a;b,c\n1,2');
