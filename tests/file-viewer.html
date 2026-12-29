@@ -298,6 +298,30 @@
     await waitFor(() => host.querySelector("input").value === "1" && painted());
     check(selection.toString().includes("The lighthouse"), "Keep selection on return");
     selection.removeAllRanges();
+    host.querySelector('[title="Next page"]').click();
+    zoom.focus();
+    zoom.value = "150%";
+    zoom.blur();
+    await waitFor(painted);
+    scroll.scrollLeft = 80;
+    scroll.scrollTop += 140;
+    await new Promise(resolve => scroll.addEventListener("scroll", resolve, { once: true }));
+    const top = scroll.scrollTop;
+    viewer.open("notes.PDF", pdf, { keepPosition: true });
+    await waitFor(painted);
+    const restored = host.querySelector(".pdf-scroll");
+    check(host.querySelector("input").value === "2" &&
+      host.querySelector('[aria-label="Zoom percentage"]').value === "150%", "Restore PDF page and zoom");
+    check(Math.abs(restored.scrollTop - top) <= 1 && restored.scrollLeft === 80, "Restore PDF reading position");
+    host.querySelector('[title="Fit page width"]').click();
+    host.querySelector('[title="Fit page"]').click();
+    viewer.open("notes.PDF", pdf, { keepPosition: true });
+    await waitFor(painted);
+    check(host.querySelector('[title="Fit page width"]') && canvas().clientHeight <= host.querySelector(".pdf-scroll").clientHeight,
+      "Restore fit page");
+    viewer.open("other.pdf", pdf);
+    await waitFor(painted);
+    check(host.querySelector("input").value === "1" && host.querySelector('[title="Fit page"]'), "Fresh PDF");
     const old = canvas();
     viewer.open("invalid.pdf", new Blob(["broken"]));
     check(old.width === 0, "Released canvas");
