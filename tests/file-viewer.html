@@ -15,7 +15,7 @@
     if (!condition) throw new Error(message);
   }
 
-  function open(name, data) {
+  function open(name, data, options) {
     return new Promise(resolve => {
       const observer = new MutationObserver(() => {
         if (host.firstChild) {
@@ -24,7 +24,7 @@
         }
       });
       observer.observe(host, { childList: true });
-      viewer.open(name, new Blob([data]));
+      viewer.open(name, new Blob([data]), options);
     });
   }
 
@@ -55,6 +55,16 @@
     await open("deep.json", "[".repeat(8000) + "]".repeat(8000));
     check(!host.querySelector("button"), "Bound JSON indentation");
     check(await open("notes.md", "# Notes") === "# Notes", "Markdown without a renderer");
+    for (const name of ["report.txt", "report.md", "report.csv"]) {
+      const body = "row,content\n".repeat(100);
+      await open(name, body);
+      host.scrollTop = 900;
+      await open(name, body + "end,new", { keepPosition: true });
+      await new Promise(requestAnimationFrame);
+      check(Math.abs(host.scrollTop - 900) < 1 && host.textContent.includes("new"), "Reload " + name);
+      await open("different.txt", body);
+      check(host.scrollTop === 0, "Start a new file at the top");
+    }
     const csv = 'id,description,cost\r\n001,"north, ""east""\r\nsouth",=2+2\r\n,,';
     await open("sheet.CSV", csv);
     const cells = () => [...host.querySelectorAll("td")].map(cell => cell.textContent);
