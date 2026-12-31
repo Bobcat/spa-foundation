@@ -2,7 +2,7 @@
 <title>Fixed preflight</title>
 <body>
 <script>
-  if (self === top || !/^871[0-5]$/.test("PORT")) throw new Error("Offline fixture only");
+  if (self === top || !/^871[0-6]$/.test("PORT")) throw new Error("Offline fixture only");
   new ReportingObserver(reports => {
     for (const { type, body } of reports) {
       if (type !== "connection-allowlist") continue;
@@ -13,7 +13,7 @@
       }
     }
   }).observe();
-  const pc = new RTCPeerConnection({iceServers: [{urls: "stun:192.0.2.2:PORT"}]});
+  const pc = new RTCPeerConnection({iceServers: [{urls: "stun:127.0.0.1:PORT"}]});
   pc.createDataChannel("preflight");
   pc.createOffer().then(offer => pc.setLocalDescription(offer));
 </script>

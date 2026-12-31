@@ -14,11 +14,21 @@
   window.addEventListener("message", event => {
     if (event.origin !== owner || event.source !== parent || !ready || event.data !== fixture) return;
     ready = false;
-    frame.srcdoc = fixture;
+    // The link handler lives only in the opaque document.
+    const fragments = `<script>
+      addEventListener("click", event => {
+        const link = event.target.closest?.('a[href^="#"]');
+        if (link && !event.defaultPrevented) {
+          event.preventDefault();
+          location.hash = link.getAttribute("href");
+        }
+      });
+    <\/script>`;
+    frame.srcdoc = fixture.replace("<!doctype html>", "<!doctype html>" + fragments);
   });
 
-  // Only the two fixed positive controls start without an enforcement report.
-  if (["/control", "/policy"].includes(location.pathname)) {
+  // Only the fixed positive controls start without an enforcement report.
+  if (["/control", "/policy", "/nestedpolicy"].includes(location.pathname)) {
     start();
   } else {
     function confirm(event) {

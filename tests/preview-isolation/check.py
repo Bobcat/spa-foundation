@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import socket
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,7 +15,9 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).parent
 APP = "http://127.0.0.1:8700"
 WRAPPER = "http://preview.localhost:8701"
-CASES = ("control", "policy", "restricted", "nested", "report", "missing")
+PROTECTED = ("restricted", "nested")
+CONTROLS = ("control", "policy", "nestedpolicy", "report", "missing")
+CASES = PROTECTED + CONTROLS
 POLICY = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
           "img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'")
 events = []
@@ -43,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(404)
         probe = (ROOT / "probe.html").read_text()
         probe = probe.replace("CASE", path).replace("PORT", str(8710 + CASES.index(path)))
-        if path == "nested":
+        if path in ("nested", "nestedpolicy"):
             probe = '<iframe sandbox="allow-scripts"></iframe><script>document.querySelector("iframe").srcdoc=' + script_string(probe) + '</script>'
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
@@ -70,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             csp = "" if path == "control" else POLICY
             self.send_header("Content-Security-Policy", f"frame-ancestors {APP}; {csp}")
-            if path in ("restricted", "nested"):
+            if path in PROTECTED:
                 self.send_header("Connection-Allowlist", "()")
             if path == "report":
                 self.send_header("Connection-Allowlist-Report-Only", "()")
@@ -105,7 +108,7 @@ def webdriver(path, data=None, method=None):
         raise RuntimeError(exc.read()[:500]) from exc
 
 
-def test():
+def test(cases):
     for _ in range(100):
         try:
             webdriver("/status")
@@ -126,7 +129,7 @@ def test():
         if not all(name + "\tYes" in sandbox for name in
                    ("PID namespaces", "Network namespaces", "Seccomp-BPF sandbox")):
             raise RuntimeError("Browser sandbox not verified")
-        for case in CASES:
+        for case in cases:
             webdriver(base + "/url", {"url": APP + "/" + case})
             if case in ("report", "missing"):
                 time.sleep(2)
@@ -143,7 +146,7 @@ def test():
             else:
                 raise RuntimeError("Wrapper did not receive an enforcement report")
             time.sleep(.3)
-            for _ in range(3 if case == "nested" else 2):
+            for _ in range(3 if case in ("nested", "nestedpolicy") else 2):
                 webdriver(base + "/frame", {"id": 0})
             for _ in range(40):
                 state = js("return {...document.body?.dataset, count:document.querySelector('button')?.innerText}")
@@ -156,9 +159,11 @@ def test():
                     or len(blocked) != 5 or not all(blocked.values())):
                 raise RuntimeError("Interactive fixture or DOM isolation failed")
             time.sleep(2)
-            js("document.querySelector('a').click()")
-            if js("return location.hash") != "#part":
-                raise RuntimeError(("Fragment fixture did not run", case, js("return location.href")))
+            if case not in ("nested", "nestedpolicy"):
+                js("document.querySelector('a span').click()")
+                if not js("return location.hash === '#part' && document.compatMode === 'CSS1Compat' "
+                          "&& document.querySelector('button')?.innerText === '1'"):
+                    raise RuntimeError(("Fragment fixture did not run", case, js("return location.href")))
             js(f"location.href='http://127.0.0.1:8702/redirect-{case}'")
             time.sleep(.6)
             print("OBSERVED", case, sorted(set(e for e in events if e.endswith("-" + case))))
@@ -167,11 +172,11 @@ def test():
                 raise RuntimeError("Outer frame boundary failed")
             js("document.querySelector('iframe').remove()")
         positive = {"fetch-control", "image-control", "stun-control", "preconnect-control", "end-control"}
-        if not positive.issubset(events):
+        if cases == CONTROLS and not positive.issubset(events):
             raise RuntimeError("Inconclusive positive controls")
-        if any(e.endswith(("-restricted", "-nested")) for e in events):
+        if cases == PROTECTED and events:
             raise RuntimeError("Network observed with both headers")
-        print("PASS controls, DOM and storage isolation, enforcement and nested document")
+        print("PASS", sys.argv[1], "DOM isolation, nested document and fragment link")
     finally:
         webdriver(base, method="DELETE")
 
@@ -188,7 +193,7 @@ if __name__ == "__main__":
             threading.Thread(target=observe, args=(8710 + i, udp), daemon=True).start()
     driver = subprocess.Popen(["/opt/chromedriver", "--port=9515"])
     try:
-        test()
+        test({"protected": PROTECTED, "controls": CONTROLS}[sys.argv[1]])
     finally:
         driver.terminate()
         driver.wait(timeout=10)
