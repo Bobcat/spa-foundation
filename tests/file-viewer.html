@@ -15,7 +15,7 @@
     if (!condition) throw new Error(message);
   }
 
-  function open(name, data, options) {
+  function open(name, data, options, target = viewer) {
     return new Promise(resolve => {
       const observer = new MutationObserver(() => {
         if (host.firstChild) {
@@ -24,7 +24,7 @@
         }
       });
       observer.observe(host, { childList: true });
-      viewer.open(name, new Blob([data]), options);
+      target.open(name, new Blob([data]), options);
     });
   }
 
@@ -39,6 +39,20 @@
       check((await open("<b>.txt", data)).includes("No preview") && !host.querySelector("b"), "Binary data");
     }
     const prefix = "x".repeat(256 * 1024 - 1);
+    const calculator = '<button onclick="this.textContent=7+5">7 + 5</button>';
+    check(await open("demo.html", calculator) === calculator && !host.querySelector("iframe,button"), "HTML is text by default");
+    const local = createFileViewer(host, { htmlPreviewOrigin: "http://preview.localhost" });
+    await open("large.html", prefix + "xx", {}, local);
+    check(!host.querySelector("iframe,button") && host.textContent.includes("256 KiB"), "Truncated HTML");
+    await open("demo.HTM", calculator, {}, local);
+    const { supportsPreview } = await import("../file-viewer/html.js");
+    if (await supportsPreview()) {
+      await waitFor(() => host.querySelector(".file-modes"));
+      check(host.querySelector('[aria-pressed=true]').textContent === "Source", "Start in Source");
+    } else check(!host.querySelector("button"), "No Preview on unsupported browsers");
+    check(!host.querySelector("iframe") && host.querySelector("pre").textContent === calculator, "No automatic execution");
+    local.clear();
+    check(!host.firstChild, "Clear HTML controls");
     check(await open("limit", prefix + "y") === prefix + "y", "Exact size");
     check((await open("large", prefix + "éz")).includes("256 KiB"), "Truncation notice");
     check(host.querySelector("pre").textContent === prefix, "Split UTF-8 character");
