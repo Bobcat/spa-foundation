@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Isolated test wrapper</title>
+<iframe title="Test document" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+<script>
+  const owner = "http://127.0.0.1:8700";
+  const fixture = FIXTURE;
+  const frame = document.querySelector("iframe");
+  let ready = false;
+  function start() {
+    ready = true;
+    parent.postMessage("fixture-ready", owner);
+  }
+  window.addEventListener("message", event => {
+    if (event.origin !== owner || event.source !== parent || !ready || event.data !== fixture) return;
+    ready = false;
+    // The link handler lives only in the opaque document.
+    const fragments = `<script>
+      addEventListener("click", event => {
+        const link = event.target.closest?.('a[href^="#"]');
+        if (link && !event.defaultPrevented) {
+          event.preventDefault();
+          location.hash = link.getAttribute("href");
+        }
+      });
+    <\/script>`;
+    frame.srcdoc = fixture.replace("<!doctype html>", "<!doctype html>" + fragments);
+  });
+
+  // Only the fixed positive controls start without an enforcement report.
+  if (["/control", "/policy", "/nestedpolicy"].includes(location.pathname)) {
+    start();
+  } else {
+    function confirm(event) {
+      if (event.source !== frame.contentWindow || event.origin !== "null" || event.data !== "enforced") return;
+      window.removeEventListener("message", confirm);
+      start();
+    }
+    window.addEventListener("message", confirm);
+    frame.srcdoc = GATE;
+  }
+</script>
