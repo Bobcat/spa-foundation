@@ -45,7 +45,14 @@
     await open("large.html", prefix + "xx", {}, local);
     check(!host.querySelector("iframe,button") && host.textContent.includes("256 KiB"), "Truncated HTML");
     await open("demo.HTM", calculator, {}, local);
-    const { supportsPreview } = await import("../file-viewer/html.js");
+    const { supportsPreview, testedBuild } = await import("../file-viewer/html.js");
+    const chromium = { brand: "Chromium", version: "159.0.8154.58" };
+    const synthetic = { brand: "Not/A)Brand", version: "8.0.0.0" };
+    const other = { brand: "Other browser", version: "159.0.8154.58" };
+    check(testedBuild([synthetic, chromium]) && testedBuild([{ ...chromium, version: "159.0.8154.112" }, synthetic]),
+      "Tested Chromium builds");
+    check(!testedBuild([chromium, synthetic, other]) && !testedBuild([chromium, other]) &&
+      !testedBuild([{ ...chromium, version: "159.0.8154.113" }, synthetic]), "Unknown browser or version");
     if (await supportsPreview()) {
       await waitFor(() => host.querySelector(".file-modes"));
       check(host.querySelector('[aria-pressed=true]').textContent === "Source", "Start in Source");
