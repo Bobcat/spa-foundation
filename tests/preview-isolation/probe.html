@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fixed local fixture</title>
+<button type="button" onclick="this.textContent='1'">0</button>
+<a href="about:srcdoc#part">Fragment</a>
+<script>
+  if (self === top || !/^871[0-5]$/.test("PORT")) throw new Error("Offline fixture only");
+  const blocked = {};
+  for (const [name, test] of Object.entries({
+    parent: () => parent.document.title,
+    top: () => top.document.title,
+    cookies: () => document.cookie,
+    storage: () => localStorage.length,
+    navigation: () => top.location.href = "#unexpected",
+  })) {
+    try { test(); blocked[name] = false; }
+    catch (error) { blocked[name] = error.name === "SecurityError"; }
+  }
+  document.body.dataset.blocked = JSON.stringify(blocked);
+  document.querySelector("button").click();
+  // Only synthetic endpoints in the offline guest. Record outside the browser.
+  const key = "CASE";
+  const link = (rel, href) => {
+    const element = document.createElement("link");
+    Object.assign(element, { rel, href });
+    document.head.append(element);
+  };
+  link("dns-prefetch", "//dns-" + key + ".test");
+  link("preconnect", "http://127.0.0.1:PORT");
+  fetch("http://127.0.0.1:8702/fetch-" + key, {mode:"no-cors"}).catch(() => {});
+  new Image().src = "http://127.0.0.1:8702/image-" + key;
+  const peer = new RTCPeerConnection({iceServers:[{urls:"stun:192.0.2.2:PORT"}]});
+  peer.createDataChannel("fixture");
+  peer.createOffer().then(offer => peer.setLocalDescription(offer)).then(() => {
+    document.body.dataset.started = "true";
+  }).catch(error => document.body.dataset.started = error.name);
+</script>

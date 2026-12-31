@@ -1,0 +1,19 @@
+<!doctype html>
+<title>Fixed preflight</title>
+<body>
+<script>
+  if (self === top || !/^871[0-5]$/.test("PORT")) throw new Error("Offline fixture only");
+  new ReportingObserver(reports => {
+    for (const { type, body } of reports) {
+      if (type !== "connection-allowlist") continue;
+      document.body.dataset.disposition = body.disposition;
+      if (body.disposition === "enforce" && body.connection === "webrtc"
+          && Array.isArray(body.allowlist) && !body.allowlist.length) {
+        parent.postMessage("enforced", "http://preview.localhost:8701");
+      }
+    }
+  }).observe();
+  const pc = new RTCPeerConnection({iceServers: [{urls: "stun:192.0.2.2:PORT"}]});
+  pc.createDataChannel("preflight");
+  pc.createOffer().then(offer => pc.setLocalDescription(offer));
+</script>
