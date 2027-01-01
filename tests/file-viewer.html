@@ -199,6 +199,8 @@
     }
     const alpha = picture().getContext("2d").getImageData(1, 1, 1, 1).data[3];
     check(alpha > 120 && alpha < 135, "WebP transparency");
+    check((await loadImage("photo.jpg", webp[0])).width === 12, "WebP with a JPEG filename");
+    await loadImage("photo.jpg", png);
     // A one-step reduction of this pattern can drop every line between samples.
     sample.width = 2048;
     sample.height = 512;
@@ -214,7 +216,7 @@
     const decode = window.createImageBitmap;
     let calls = 0;
     window.createImageBitmap = () => { calls++; throw Error(); };
-    for (const [name, data] of [["bad.png", markup], ["fake.jpg", png], ["bad.webp", markup],
+    for (const [name, data] of [["bad.png", markup], ["bad.jpg", markup], ["bad.webp", markup],
         ["cut.jpg", jpeg.slice(0, 11)], ["truncated.png", png.slice(0, 20)]]) {
       check((await open(name, data)).includes("Could not display"), "Reject " + name);
     }
@@ -229,7 +231,7 @@
       const huge = file.slice();
       huge[offset] = 1;
       huge[offset + 1] = 32;
-      check((await open("huge.webp", huge)).includes("too large"), "Reject wide WebP");
+      check((await open("huge.jpg", huge)).includes("too large"), "Reject wide WebP with a JPEG filename");
     }
     const jpegHeader = new Uint8Array([0xff, 0xd8, 0xff, 0xff, 0xc2, 0, 8, 8, 0x20, 1, 0, 1, 1]);
     check((await open("huge.jpg", jpegHeader)).includes("too large"), "Reject tall progressive JPEG");
