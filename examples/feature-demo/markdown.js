@@ -31,6 +31,7 @@ export function renderMarkdown(text) {
     article.replaceChildren(window.DOMPurify.sanitize(markdown.render(text), {
       USE_PROFILES: { html: true, mathMl: true },
       FORBID_TAGS: ["a", "img", "style"],
+      ADD_FORBID_CONTENTS: ["annotation"],
       FORBID_ATTR: ["href", "src", "style"],
       RETURN_DOM_FRAGMENT: true
     }));
