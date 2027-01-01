@@ -79,6 +79,11 @@
 }
 #viewer-files { display: flex; flex-direction: column; padding: 10px; gap: 8px; background: var(--bg); }
 .viewer-demo section { grid-area: 1 / 2; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; }
+#preview article { line-height: 1.55; overflow-wrap: anywhere; }
+#preview article :is(p, ul, ol) { margin: .75rem 0; color: inherit; }
+#preview article :is(ul, ol) { padding-left: 1.4rem; }
+#preview article h2 { margin-top: 1.25rem; }
+#preview math[display="block"] { font-size: 1.2em; padding: .8rem 0; overflow-x: auto; }
 .viewer-demo h3 {
   margin: 0;
   padding: .8rem 1rem;

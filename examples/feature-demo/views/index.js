@@ -146,12 +146,13 @@ const views = {
   `,
   "file-viewer": renderFeatureView({
     title: "File Viewer",
-    summary: "View images and PDFs, read CSV and TSV tables, or format JSON. Text previews show up to 256 KiB. Files stay in this browser.",
+    summary: "Preview Markdown with LaTeX, PDFs, images, CSV, TSV and JSON. Files stay in this browser.",
     demo: `
       <div class="viewer-demo">
         <div id="viewer-files">
           <button type="button" class="primary">Open file…</button>
           <button type="button" data-sample>notes.txt</button>
+          <button type="button" data-file>walk.md</button>
           <button type="button" data-file>notes.pdf</button>
           <button type="button" data-file>wind.png</button>
           <button type="button" data-sample>drawing.svg</button>
@@ -168,9 +169,9 @@ const views = {
       <p>Let the layout set the width of <code>#preview</code> so the PDF toolbar can adapt to it.</p>
       <p>Choose Fit or Actual size for PNG, JPEG and WebP files up to 8,192 pixels per side and
         16,777,216 pixels in total.</p>
-      <p>Tables show up to 200 rows and 40 columns. Choose Source to see the original text.
-        For Markdown, pass an optional <code>renderMarkdown</code> function that returns a
-        sanitized element. This demo shows the Markdown source.</p>
+      <p>Text previews show up to 256 KiB. Tables show up to 200 rows and 40 columns.</p>
+      <p>Open <strong>walk.md</strong> and choose Source to see the LaTeX behind the formulas.
+        This demo supplies its own <code>renderMarkdown</code> function using markdown-it, KaTeX and DOMPurify.</p>
     `,
     code: `<link rel="stylesheet" href="../../file-viewer/style.css">
 <button id="open">Open file…</button>
@@ -179,7 +180,8 @@ const views = {
 <script type="module">
 import { createFileViewer } from "../../file-viewer/index.js";
 import { pickFiles } from "../../core/src/index.js";
-const viewer = createFileViewer(document.querySelector("#preview"));
+import { renderMarkdown } from "./markdown.js";
+const viewer = createFileViewer(document.querySelector("#preview"), { renderMarkdown });
 document.querySelector("#open").onclick = async () => {
   const [file] = await pickFiles();
   if (file) viewer.open(file.name, file);

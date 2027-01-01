@@ -13,6 +13,7 @@ import {
 import { views } from "./views/index.js";
 import { refreshCoreMetrics } from "./metrics.js";
 import { createFileViewer } from "../../file-viewer/index.js";
+import { renderMarkdown } from "./markdown.js";
 
 // === Phase 1: State + Services ===
 // Build all runtime state and service objects first.
@@ -93,7 +94,7 @@ const router = new RouterCore(appRoot, {
 });
 
 function mountViewer(host) {
-  const viewer = createFileViewer(host.querySelector("#preview"));
+  const viewer = createFileViewer(host.querySelector("#preview"), { renderMarkdown });
   const title = host.querySelector("#viewer-name");
   const status = host.querySelector('[role="status"]');
   const unbind = bindSplitPane(host.querySelector(".split-handle"), { minLeft: 140, minRight: 180 });
